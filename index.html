@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Un cadeau pour toi</title>
+<style>
+  :root {
+    --cream: #fbf5ea;
+    --paper: #fffdf8;
+    --ink: #2b2420;
+    --soft: #6b5d52;
+    --green: #1f4d3a;
+    --red: #a8322d;
+    --gold: #c39a3f;
+    --line: #e6dac6;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    font-size: 19px;
+    line-height: 1.5;
+  }
+  main { max-width: 34rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+  .screen { display: none; animation: rise .6s ease both; }
+  .screen.on { display: block; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+  h1 { font-size: 2.1rem; line-height: 1.15; margin: 0 0 .75rem; color: var(--green); font-weight: normal; }
+  h2 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 .5rem; color: var(--green); font-weight: normal; }
+  p { margin: 0 0 1rem; }
+  .center { text-align: center; }
+  .soft { color: var(--soft); }
+  .rule { width: 4rem; height: 2px; background: var(--gold); border: 0; margin: 1.25rem auto; }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 999px;
+    border: 2px solid var(--green);
+    padding: .85rem 1.5rem;
+    min-height: 3.25rem;
+    background: var(--green);
+    color: #fff;
+    width: 100%;
+  }
+  button.ghost { background: transparent; color: var(--green); }
+  button:focus-visible, .card:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  .stack > * + * { margin-top: .75rem; }
+
+  /* Envelope */
+  #welcome { padding-top: 12vh; text-align: center; }
+  .envelope {
+    position: relative; width: 15rem; height: 10rem; margin: 0 auto 2rem;
+    background: var(--paper); border: 2px solid var(--line); border-radius: .5rem;
+    box-shadow: 0 12px 30px rgba(60, 40, 20, .15);
+    padding: 0; min-height: 0; color: inherit;
+  }
+  .envelope::before {
+    content: ""; position: absolute; left: -2px; right: -2px; top: -2px; height: 62%;
+    background: #f3e9d6; border: 2px solid var(--line); border-radius: .5rem .5rem 0 0;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: top; transition: transform .7s ease;
+  }
+  .envelope.open::before { transform: rotateX(180deg); }
+  .seal {
+    position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%);
+    width: 3.5rem; height: 3.5rem; border-radius: 50%;
+    background: var(--red); color: #fff; font-size: 1.6rem;
+    display: grid; place-items: center;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .25);
+    transition: opacity .3s;
+  }
+  .envelope.open .seal { opacity: 0; }
+  .pulse { animation: pulse 2.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: translateY(-5px); } }
+
+  /* Activity cards */
+  .card {
+    display: flex; gap: 1rem; align-items: flex-start; text-align: left;
+    width: 100%; background: var(--paper); color: var(--ink);
+    border: 2px solid var(--line); border-radius: 1rem;
+    padding: 1rem 1.1rem; margin-bottom: .9rem;
+    box-shadow: 0 4px 14px rgba(60, 40, 20, .07);
+  }
+  .card .icon { font-size: 2.4rem; line-height: 1; flex: none; }
+  .card .name { display: block; font-size: 1.25rem; color: var(--green); margin-bottom: .2rem; }
+  .card .desc { display: block; font-size: 1rem; color: var(--soft); }
+  .card[aria-pressed="true"] { border-color: var(--green); background: #eef4ee; box-shadow: 0 0 0 3px rgba(31, 77, 58, .15); }
+  .card[aria-pressed="true"] .name::after { content: "  ✓"; }
+
+  .bar {
+    position: sticky; bottom: 0; margin: 1rem -1.25rem 0; padding: .9rem 1.25rem;
+    background: linear-gradient(to top, var(--cream) 75%, transparent);
+  }
+  button:disabled { opacity: .4; cursor: default; }
+
+  .ticket {
+    background: var(--paper); border: 2px dashed var(--gold); border-radius: 1rem;
+    padding: 1.5rem 1.25rem; margin: 1.5rem 0; text-align: center;
+  }
+  .ticket .icon { font-size: 3.5rem; line-height: 1.1; }
+
+  .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .confetti i {
+    position: absolute; top: -1rem; width: .6rem; height: 1rem; border-radius: 2px;
+    animation: fall linear forwards;
+  }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: .2; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .screen, .pulse, .confetti i { animation: none; }
+    .envelope::before { transition: none; }
+    .confetti { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <section id="welcome" class="screen on">
+    <button class="envelope pulse" id="envelope" aria-label="Ouvrir l'enveloppe">
+      <span class="seal" aria-hidden="true">♥</span>
+    </button>
+    <h1 id="greeting"></h1>
+    <p class="soft">Touche l'enveloppe pour l'ouvrir</p>
+  </section>
+
+  <section id="letter" class="screen">
+    <h1 id="letterTitle"></h1>
+    <div id="letterBody"></div>
+    <p id="signature" class="soft"></p>
+    <hr class="rule">
+    <button id="toChoices">Voir mes choix</button>
+  </section>
+
+  <section id="choices" class="screen">
+    <h2>Laquelle te fait envie ?</h2>
+    <p class="soft">Touche celle que tu préfères. Tu pourras changer d'idée.</p>
+    <div id="cards"></div>
+    <div class="bar"><button id="confirm" disabled>Choisis une activité</button></div>
+  </section>
+
+  <section id="done" class="screen center">
+    <h1>Excellent choix !</h1>
+    <div class="ticket">
+      <div class="icon" id="doneIcon" aria-hidden="true"></div>
+      <h2 id="doneName"></h2>
+      <p class="soft" id="doneDesc"></p>
+    </div>
+    <p id="doneNote"></p>
+    <div class="stack">
+      <button id="send">Envoyer mon choix</button>
+      <button id="change" class="ghost">Changer d'idée</button>
+    </div>
+  </section>
+
+</main>
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+
+<script>
+// Everything to personalize is in this block.
+const GIFT = {
+  greeting: "Joyeux Noël, maman",
+  letterTitle: "Cette année, c'est toi qui choisis",
+  letter: [
+    "Plutôt qu'un cadeau à déballer, je t'offre un moment à vivre, ensemble.",
+    "J'ai préparé quelques idées. Choisis celle qui te fait le plus envie, et je m'occupe de tout le reste."
+  ],
+  signature: "Avec tout mon amour, Nicolas",
+  doneNote: "Envoie-moi ton choix et on trouve une date ensemble.",
+  // Text message she sends you; {choix} is replaced by the activity name.
+  message: "J'ai choisi mon cadeau : {choix} !",
+  activities: [
+    { icon: "💆", name: "Journée au spa", desc: "Bains, massage et un bon dîner pour finir la journée." },
+    { icon: "🍽️", name: "Souper au restaurant", desc: "Une belle table de ton choix, juste nous deux." },
+    { icon: "🎭", name: "Soirée spectacle", desc: "Théâtre, concert ou humour : tu choisis la pièce, j'achète les billets." },
+    { icon: "🚗", name: "Escapade d'une journée", desc: "Une virée dans un coin que tu aimes, avec arrêts gourmands." }
+  ]
+};
+
+const KEY = "cadeau-choix";
+const $ = (id) => document.getElementById(id);
+let picked = null;
+
+function show(id) {
+  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id));
+  window.scrollTo(0, 0);
+}
+
+function renderCards() {
+  const box = $("cards");
+  box.textContent = "";
+  GIFT.activities.forEach((a, i) => {
+    const b = document.createElement("button");
+    b.className = "card";
+    b.setAttribute("aria-pressed", String(picked === i));
+    const icon = document.createElement("span");
+    icon.className = "icon";
+    icon.textContent = a.icon;
+    icon.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = a.name;
+    const desc = document.createElement("span");
+    desc.className = "desc";
+    desc.textContent = a.desc;
+    text.append(name, desc);
+    b.append(icon, text);
+    b.addEventListener("click", () => { picked = i; renderCards(); });
+    box.append(b);
+  });
+  const c = $("confirm");
+  c.disabled = picked === null;
+  c.textContent = picked === null ? "Choisis une activité" : "Je choisis : " + GIFT.activities[picked].name;
+}
+
+function showDone(celebrate) {
+  const a = GIFT.activities[picked];
+  $("doneIcon").textContent = a.icon;
+  $("doneName").textContent = a.name;
+  $("doneDesc").textContent = a.desc;
+  $("doneNote").textContent = GIFT.doneNote;
+  show("done");
+  if (celebrate) confetti();
+}
+
+function confetti() {
+  const box = $("confetti");
+  box.textContent = "";
+  const colors = ["#a8322d", "#1f4d3a", "#c39a3f", "#e6b7a0"];
+  for (let n = 0; n < 60; n++) {
+    const i = document.createElement("i");
+    i.style.left = Math.random() * 100 + "%";
+    i.style.background = colors[n % colors.length];
+    i.style.animationDuration = 2.5 + Math.random() * 2.5 + "s";
+    i.style.animationDelay = Math.random() * 0.8 + "s";
+    box.append(i);
+  }
+  setTimeout(() => { box.textContent = ""; }, 6500);
+}
+
+function save(value) {
+  try {
+    if (value === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, value);
+  } catch (e) { /* private browsing: the choice just isn't remembered */ }
+}
+
+function load() {
+  try { return localStorage.getItem(KEY); } catch (e) { return null; }
+}
+
+$("greeting").textContent = GIFT.greeting;
+$("letterTitle").textContent = GIFT.letterTitle;
+GIFT.letter.forEach((t) => {
+  const p = document.createElement("p");
+  p.textContent = t;
+  $("letterBody").append(p);
+});
+$("signature").textContent = GIFT.signature;
+
+$("envelope").addEventListener("click", () => {
+  $("envelope").classList.remove("pulse");
+  $("envelope").classList.add("open");
+  setTimeout(() => show("letter"), 800);
+});
+$("toChoices").addEventListener("click", () => { renderCards(); show("choices"); });
+$("confirm").addEventListener("click", () => {
+  save(GIFT.activities[picked].name);
+  showDone(true);
+});
+$("change").addEventListener("click", () => { save(null); renderCards(); show("choices"); });
+$("send").addEventListener("click", () => {
+  const body = GIFT.message.replace("{choix}", GIFT.activities[picked].name);
+  // No recipient in the link: she picks the contact, so no phone number sits in a public page.
+  location.href = "sms:?&body=" + encodeURIComponent(body);
+});
+
+// Returning visit: go straight to what she picked.
+const saved = load();
+const idx = GIFT.activities.findIndex((a) => a.name === saved);
+if (idx >= 0) { picked = idx; showDone(false); }
+</script>
+</body>
+</html>
