@@ -226,7 +226,6 @@ const GIFT = {
   ]
 };
 
-const KEY = "cadeau-choix";
 const $ = (id) => document.getElementById(id);
 const state = { activity: null, who: null, date: null };
 
@@ -355,29 +354,6 @@ function confetti() {
   setTimeout(() => { box.textContent = ""; }, 6500);
 }
 
-function save(clear) {
-  try {
-    if (clear) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, JSON.stringify({ a: GIFT.activities[state.activity].name, w: whoLabel(), d: state.date }));
-  } catch (e) { /* private browsing: the choice just isn't remembered */ }
-}
-
-// Restores a saved choice only if it still matches what the page offers.
-function restore() {
-  let saved;
-  try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) { return false; }
-  if (!saved) return false;
-  const i = GIFT.activities.findIndex((a) => a.name === saved.a);
-  if (i < 0 || !weekendDays().includes(saved.d)) return false;
-  const options = GIFT.activities[i].with || [];
-  const w = options.indexOf(saved.w);
-  if (options.length > 0 && w < 0) return false;
-  state.activity = i;
-  state.who = w < 0 ? null : w;
-  state.date = saved.d;
-  return true;
-}
-
 $("greeting").textContent = GIFT.greeting;
 $("letterTitle").textContent = GIFT.letterTitle;
 GIFT.letter.forEach((t) => {
@@ -395,8 +371,8 @@ $("envelope").addEventListener("click", () => {
 $("toChoices").addEventListener("click", () => { renderCards(); show("choices"); });
 $("next").addEventListener("click", () => { renderDetails(); show("details"); });
 $("back").addEventListener("click", () => { renderCards(); show("choices"); });
-$("confirm").addEventListener("click", () => { save(false); showDone(true); });
-$("change").addEventListener("click", () => { save(true); renderCards(); show("choices"); });
+$("confirm").addEventListener("click", () => showDone(true));
+$("change").addEventListener("click", () => { renderCards(); show("choices"); });
 $("send").addEventListener("click", () => {
   const who = whoLabel();
   const choice = [GIFT.activities[state.activity].name, who && who.charAt(0).toLowerCase() + who.slice(1), "le " + dateLabel(state.date)].filter(Boolean).join(", ");
@@ -404,8 +380,6 @@ $("send").addEventListener("click", () => {
   location.href = "sms:?&body=" + encodeURIComponent(GIFT.message.replace("{choix}", choice));
 });
 
-// Returning visit: go straight to what she picked.
-if (restore()) showDone(false);
 </script>
 </body>
 </html>
