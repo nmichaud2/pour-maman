@@ -209,7 +209,7 @@ const GIFT = {
     {
       icon: "🍫",
       name: "Chez Lulu et Chocolats Favoris",
-      desc: "Un bon repas chez Lulu à Boucherville, le dessert chez Chocolats Favoris, puis une promenade dans le Vieux-Boucherville.",
+      desc: "Un bon repas chez Lulu à Boucherville, puis quelques pas jusque chez Chocolats Favoris pour le dessert.",
       with: ["Avec Noah", "Juste toi et moi"]
     },
     {
@@ -393,7 +393,7 @@ $("confirm").addEventListener("click", () => { save(false); showDone(true); });
 $("change").addEventListener("click", () => { save(true); renderCards(); show("choices"); });
 $("send").addEventListener("click", () => {
   const who = whoLabel();
-  const choice = [GIFT.activities[state.activity].name, who && who.toLowerCase(), "le " + dateLabel(state.date)].filter(Boolean).join(", ");
+  const choice = [GIFT.activities[state.activity].name, who && who.charAt(0).toLowerCase() + who.slice(1), "le " + dateLabel(state.date)].filter(Boolean).join(", ");
   // No recipient in the link: she picks the contact, so no phone number sits in a public page.
   location.href = "sms:?&body=" + encodeURIComponent(GIFT.message.replace("{choix}", choice));
 });
