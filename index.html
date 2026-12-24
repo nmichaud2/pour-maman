@@ -95,6 +95,17 @@
   .card[aria-pressed="true"] { border-color: var(--green); background: #eef4ee; box-shadow: 0 0 0 3px rgba(31, 77, 58, .15); }
   .card[aria-pressed="true"] .name::after { content: "  ✓"; }
 
+  h3 { font-size: 1.15rem; font-weight: normal; color: var(--green); margin: 1.5rem 0 .5rem; }
+  .chips { display: grid; gap: .6rem; }
+  .chips.two { grid-template-columns: 1fr 1fr; }
+  .chip {
+    background: var(--paper); color: var(--ink); border: 2px solid var(--line);
+    border-radius: .9rem; padding: .6rem .5rem; line-height: 1.25;
+  }
+  .chip small { display: block; font-size: .9rem; color: var(--soft); }
+  .chip[aria-pressed="true"] { border-color: var(--green); background: #eef4ee; box-shadow: 0 0 0 3px rgba(31, 77, 58, .15); }
+  .chip:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
   .bar {
     position: sticky; bottom: 0; margin: 1rem -1.25rem 0; padding: .9rem 1.25rem;
     background: linear-gradient(to top, var(--cream) 75%, transparent);
@@ -144,7 +155,22 @@
     <h2>Laquelle te fait envie ?</h2>
     <p class="soft">Touche celle que tu préfères. Tu pourras changer d'idée.</p>
     <div id="cards"></div>
-    <div class="bar"><button id="confirm" disabled>Choisis une activité</button></div>
+    <div class="bar"><button id="next" disabled>Choisis une activité</button></div>
+  </section>
+
+  <section id="details" class="screen">
+    <h2 id="detailsTitle"></h2>
+    <div id="withBlock">
+      <h3>Avec qui ?</h3>
+      <div id="withOpts" class="chips two"></div>
+    </div>
+    <h3>Quelle date ?</h3>
+    <p class="soft">Choisis un samedi ou un dimanche.</p>
+    <div id="dates" class="chips two"></div>
+    <div class="bar stack">
+      <button id="confirm" disabled></button>
+      <button id="back" class="ghost">Retour</button>
+    </div>
   </section>
 
   <section id="done" class="screen center">
@@ -171,27 +197,69 @@ const GIFT = {
   letterTitle: "Cette année, c'est toi qui choisis",
   letter: [
     "Plutôt qu'un cadeau à déballer, je t'offre un moment à vivre, ensemble.",
-    "J'ai préparé quelques idées. Choisis celle qui te fait le plus envie, et je m'occupe de tout le reste."
+    "J'ai préparé deux idées. Choisis celle qui te fait le plus envie et la date qui te convient, et je m'occupe de tout le reste."
   ],
   signature: "Avec tout mon amour, Nicolas",
-  doneNote: "Envoie-moi ton choix et on trouve une date ensemble.",
-  // Text message she sends you; {choix} is replaced by the activity name.
+  doneNote: "Envoie-moi ton choix pour que je réserve.",
+  // Text message she sends you; {choix} is replaced by the activity, company and date.
   message: "J'ai choisi mon cadeau : {choix} !",
+  // Every Saturday and Sunday between these two days (inclusive) is offered.
+  dates: { from: "2027-01-16", to: "2027-02-28" },
   activities: [
-    { icon: "💆", name: "Journée au spa", desc: "Bains, massage et un bon dîner pour finir la journée." },
-    { icon: "🍫", name: "Lulu Bistro et Chocolats Favoris", desc: "Un bon repas au Lulu Bistro à Boucherville, puis le dessert chez Chocolats Favoris, à deux pas." },
-    { icon: "🎭", name: "Soirée spectacle", desc: "Théâtre, concert ou humour : tu choisis la pièce, j'achète les billets." },
-    { icon: "🚗", name: "Escapade d'une journée", desc: "Une virée dans un coin que tu aimes, avec arrêts gourmands." }
+    {
+      icon: "🍫",
+      name: "Chez Lulu et Chocolats Favoris",
+      desc: "Un bon repas chez Lulu à Boucherville, le dessert chez Chocolats Favoris, puis une promenade dans le Vieux-Boucherville.",
+      with: ["Avec Noah", "Juste toi et moi"]
+    },
+    {
+      icon: "🎰",
+      name: "Sortie au casino",
+      desc: "Une sortie au Casino de Montréal, juste toi et moi."
+    }
   ]
 };
 
 const KEY = "cadeau-choix";
 const $ = (id) => document.getElementById(id);
-let picked = null;
+const state = { activity: null, who: null, date: null };
 
 function show(id) {
   document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id));
   window.scrollTo(0, 0);
+}
+
+function weekendDays() {
+  const days = [];
+  const end = new Date(GIFT.dates.to + "T00:00:00Z");
+  for (let d = new Date(GIFT.dates.from + "T00:00:00Z"); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
+    if (d.getUTCDay() === 0 || d.getUTCDay() === 6) days.push(d.toISOString().slice(0, 10));
+  }
+  return days;
+}
+
+function dayParts(iso) {
+  const d = new Date(iso + "T00:00:00Z");
+  const fmt = (o) => new Intl.DateTimeFormat("fr-CA", { timeZone: "UTC", ...o }).format(d);
+  return { weekday: fmt({ weekday: "long" }), day: fmt({ day: "numeric", month: "long" }) };
+}
+
+function dateLabel(iso) {
+  const p = dayParts(iso);
+  return p.weekday + " " + p.day;
+}
+
+function chip(pressed, onClick, ...lines) {
+  const b = document.createElement("button");
+  b.className = "chip";
+  b.setAttribute("aria-pressed", String(pressed));
+  lines.forEach((t, i) => {
+    const el = document.createElement(i === 0 ? "span" : "small");
+    el.textContent = t;
+    b.append(el);
+  });
+  b.addEventListener("click", onClick);
+  return b;
 }
 
 function renderCards() {
@@ -200,7 +268,7 @@ function renderCards() {
   GIFT.activities.forEach((a, i) => {
     const b = document.createElement("button");
     b.className = "card";
-    b.setAttribute("aria-pressed", String(picked === i));
+    b.setAttribute("aria-pressed", String(state.activity === i));
     const icon = document.createElement("span");
     icon.className = "icon";
     icon.textContent = a.icon;
@@ -214,19 +282,53 @@ function renderCards() {
     desc.textContent = a.desc;
     text.append(name, desc);
     b.append(icon, text);
-    b.addEventListener("click", () => { picked = i; renderCards(); });
+    b.addEventListener("click", () => {
+      if (state.activity !== i) state.who = null;
+      state.activity = i;
+      renderCards();
+    });
     box.append(b);
   });
+  const n = $("next");
+  n.disabled = state.activity === null;
+  n.textContent = state.activity === null ? "Choisis une activité" : "Continuer";
+}
+
+function renderDetails() {
+  const a = GIFT.activities[state.activity];
+  $("detailsTitle").textContent = a.name;
+
+  const options = a.with || [];
+  $("withBlock").hidden = options.length === 0;
+  const withBox = $("withOpts");
+  withBox.textContent = "";
+  options.forEach((label, i) => {
+    withBox.append(chip(state.who === i, () => { state.who = i; renderDetails(); }, label));
+  });
+
+  const dateBox = $("dates");
+  dateBox.textContent = "";
+  weekendDays().forEach((iso) => {
+    const p = dayParts(iso);
+    dateBox.append(chip(state.date === iso, () => { state.date = iso; renderDetails(); }, p.weekday, p.day));
+  });
+
+  const needWho = options.length > 0 && state.who === null;
   const c = $("confirm");
-  c.disabled = picked === null;
-  c.textContent = picked === null ? "Choisis une activité" : "Je choisis : " + GIFT.activities[picked].name;
+  c.disabled = needWho || state.date === null;
+  c.textContent = needWho ? "Choisis avec qui" : state.date === null ? "Choisis une date" : "Je confirme mon choix";
+}
+
+function whoLabel() {
+  const a = GIFT.activities[state.activity];
+  return a.with && state.who !== null ? a.with[state.who] : null;
 }
 
 function showDone(celebrate) {
-  const a = GIFT.activities[picked];
+  const a = GIFT.activities[state.activity];
   $("doneIcon").textContent = a.icon;
   $("doneName").textContent = a.name;
-  $("doneDesc").textContent = a.desc;
+  $("doneDesc").textContent = [dateLabel(state.date), whoLabel()].filter(Boolean).join(" · ");
   $("doneNote").textContent = GIFT.doneNote;
   show("done");
   if (celebrate) confetti();
@@ -247,14 +349,27 @@ function confetti() {
   setTimeout(() => { box.textContent = ""; }, 6500);
 }
 
-function save(value) {
+function save(clear) {
   try {
-    if (value === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, value);
+    if (clear) localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, JSON.stringify({ a: GIFT.activities[state.activity].name, w: whoLabel(), d: state.date }));
   } catch (e) { /* private browsing: the choice just isn't remembered */ }
 }
 
-function load() {
-  try { return localStorage.getItem(KEY); } catch (e) { return null; }
+// Restores a saved choice only if it still matches what the page offers.
+function restore() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) { return false; }
+  if (!saved) return false;
+  const i = GIFT.activities.findIndex((a) => a.name === saved.a);
+  if (i < 0 || !weekendDays().includes(saved.d)) return false;
+  const options = GIFT.activities[i].with || [];
+  const w = options.indexOf(saved.w);
+  if (options.length > 0 && w < 0) return false;
+  state.activity = i;
+  state.who = w < 0 ? null : w;
+  state.date = saved.d;
+  return true;
 }
 
 $("greeting").textContent = GIFT.greeting;
@@ -272,21 +387,19 @@ $("envelope").addEventListener("click", () => {
   setTimeout(() => show("letter"), 800);
 });
 $("toChoices").addEventListener("click", () => { renderCards(); show("choices"); });
-$("confirm").addEventListener("click", () => {
-  save(GIFT.activities[picked].name);
-  showDone(true);
-});
-$("change").addEventListener("click", () => { save(null); renderCards(); show("choices"); });
+$("next").addEventListener("click", () => { renderDetails(); show("details"); });
+$("back").addEventListener("click", () => { renderCards(); show("choices"); });
+$("confirm").addEventListener("click", () => { save(false); showDone(true); });
+$("change").addEventListener("click", () => { save(true); renderCards(); show("choices"); });
 $("send").addEventListener("click", () => {
-  const body = GIFT.message.replace("{choix}", GIFT.activities[picked].name);
+  const who = whoLabel();
+  const choice = [GIFT.activities[state.activity].name, who && who.toLowerCase(), "le " + dateLabel(state.date)].filter(Boolean).join(", ");
   // No recipient in the link: she picks the contact, so no phone number sits in a public page.
-  location.href = "sms:?&body=" + encodeURIComponent(body);
+  location.href = "sms:?&body=" + encodeURIComponent(GIFT.message.replace("{choix}", choice));
 });
 
 // Returning visit: go straight to what she picked.
-const saved = load();
-const idx = GIFT.activities.findIndex((a) => a.name === saved);
-if (idx >= 0) { picked = idx; showDone(false); }
+if (restore()) showDone(false);
 </script>
 </body>
 </html>
